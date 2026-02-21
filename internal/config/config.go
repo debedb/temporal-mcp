@@ -13,11 +13,20 @@ type Config struct {
 
 // TemporalConfig defines connection settings for Temporal service
 type TemporalConfig struct {
-	HostPort         string `yaml:"hostPort"`
-	Namespace        string `yaml:"namespace"`
-	Environment      string `yaml:"environment"`
-	Timeout          string `yaml:"timeout,omitempty"`
-	DefaultTaskQueue string `yaml:"defaultTaskQueue,omitempty"`
+	HostPort         string    `yaml:"hostPort"`
+	Namespace        string    `yaml:"namespace"`
+	Environment      string    `yaml:"environment"`
+	Timeout          string    `yaml:"timeout,omitempty"`
+	DefaultTaskQueue string    `yaml:"defaultTaskQueue,omitempty"`
+	TLS              TLSConfig `yaml:"tls,omitempty"`
+}
+
+// TLSConfig defines mTLS settings for Temporal Cloud connections
+type TLSConfig struct {
+	CertFile   string `yaml:"certFile"`
+	KeyFile    string `yaml:"keyFile"`
+	CaFile     string `yaml:"caFile,omitempty"`
+	ServerName string `yaml:"serverName,omitempty"`
 }
 
 // WorkflowDef describes a Temporal workflow exposed as a tool
