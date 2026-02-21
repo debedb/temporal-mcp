@@ -13,6 +13,14 @@ temporal:
     maximumAttempts: 5
     backoffCoefficient: 2.0
 
+  # TLS configuration (required when environment is "remote")
+  # File paths support environment variable expansion, e.g. ${TEMPORAL_TLS_CERT}
+  # tls:
+  #   certFile: "/path/to/client.pem"
+  #   keyFile: "/path/to/client.key"
+  #   caFile: ""          # Optional: custom CA certificate
+  #   serverName: ""      # Optional: override TLS server name
+
 workflows:
   AccountTransferWorkflow:
     purpose: "Transfers money between accounts with validation and notification."

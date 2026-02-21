@@ -69,8 +69,8 @@ func TestNewTemporalClient(t *testing.T) {
 		}
 	})
 
-	// Test remote environment (which is not implemented yet)
-	t.Run("RemoteEnvironment", func(t *testing.T) {
+	// Test remote environment with missing TLS config
+	t.Run("RemoteEnvironmentMissingTLS", func(t *testing.T) {
 		cfg := config.TemporalConfig{
 			HostPort:    "test.tmprl.cloud:7233",
 			Namespace:   "test-namespace",
@@ -79,7 +79,31 @@ func TestNewTemporalClient(t *testing.T) {
 
 		_, err := NewTemporalClient(cfg)
 		if err == nil {
-			t.Error("Expected error for unimplemented remote environment, got nil")
+			t.Error("Expected error for remote environment without TLS config, got nil")
+		}
+		if !strings.Contains(err.Error(), "tls.certFile and tls.keyFile are required") {
+			t.Errorf("Expected TLS required error, got: %v", err)
+		}
+	})
+
+	// Test remote environment with non-existent cert files
+	t.Run("RemoteEnvironmentBadCertPath", func(t *testing.T) {
+		cfg := config.TemporalConfig{
+			HostPort:    "test.tmprl.cloud:7233",
+			Namespace:   "test-namespace",
+			Environment: "remote",
+			TLS: config.TLSConfig{
+				CertFile: "/nonexistent/client.pem",
+				KeyFile:  "/nonexistent/client.key",
+			},
+		}
+
+		_, err := NewTemporalClient(cfg)
+		if err == nil {
+			t.Error("Expected error for non-existent cert files, got nil")
+		}
+		if !strings.Contains(err.Error(), "failed to load client certificate") {
+			t.Errorf("Expected cert load error, got: %v", err)
 		}
 	})
 }

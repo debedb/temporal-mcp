@@ -1,6 +1,8 @@
 package temporal
 
 import (
+	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"log"
 	"os"
@@ -39,9 +41,13 @@ func NewTemporalClient(cfg config.TemporalConfig) (client.Client, error) {
 	case "local":
 		// Local Temporal server (default settings)
 	case "remote":
-		// To be implemented for remote/cloud Temporal connections
-		// This would include TLS and authentication setup
-		return nil, fmt.Errorf("remote environment configuration not implemented yet")
+		tlsConfig, err := buildTLSConfig(cfg.TLS)
+		if err != nil {
+			return nil, fmt.Errorf("failed to configure TLS: %w", err)
+		}
+		options.ConnectionOptions = client.ConnectionOptions{
+			TLS: tlsConfig,
+		}
 	default:
 		return nil, fmt.Errorf("unsupported environment type: %s", cfg.Environment)
 	}
@@ -53,4 +59,44 @@ func NewTemporalClient(cfg config.TemporalConfig) (client.Client, error) {
 	}
 
 	return temporalClient, nil
+}
+
+// buildTLSConfig creates a tls.Config for mTLS connections to Temporal Cloud.
+// CertFile and KeyFile are required. CaFile and ServerName are optional.
+// File paths support environment variable expansion (e.g. ${TEMPORAL_TLS_CERT}).
+func buildTLSConfig(cfg config.TLSConfig) (*tls.Config, error) {
+	certFile := os.ExpandEnv(cfg.CertFile)
+	keyFile := os.ExpandEnv(cfg.KeyFile)
+
+	if certFile == "" || keyFile == "" {
+		return nil, fmt.Errorf("tls.certFile and tls.keyFile are required for remote environment")
+	}
+
+	cert, err := tls.LoadX509KeyPair(certFile, keyFile)
+	if err != nil {
+		return nil, fmt.Errorf("failed to load client certificate: %w", err)
+	}
+
+	tlsConfig := &tls.Config{
+		Certificates: []tls.Certificate{cert},
+	}
+
+	if cfg.CaFile != "" {
+		caFile := os.ExpandEnv(cfg.CaFile)
+		caCert, err := os.ReadFile(caFile)
+		if err != nil {
+			return nil, fmt.Errorf("failed to read CA file: %w", err)
+		}
+		caCertPool := x509.NewCertPool()
+		if !caCertPool.AppendCertsFromPEM(caCert) {
+			return nil, fmt.Errorf("failed to parse CA certificate")
+		}
+		tlsConfig.RootCAs = caCertPool
+	}
+
+	if cfg.ServerName != "" {
+		tlsConfig.ServerName = cfg.ServerName
+	}
+
+	return tlsConfig, nil
 }

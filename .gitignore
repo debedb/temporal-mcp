@@ -47,3 +47,11 @@ examples/claude_config.json
 
 # Database files
 *.db
+
+# Claude Code session files
+.claude/
+
+# Local config files
+config.local.yml
+config.stg.yml
+config.prd.yml
